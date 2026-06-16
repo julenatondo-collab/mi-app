@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brújula">
+<meta name="theme-color" content="#0A0D12">
+<title>Brújula — Tu día</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ====================================================
+   BRÚJULA — design tokens (batcueva: grafito + azules)
+   ==================================================== */
+:root{
+  --bg: #0A0D12;
+  --bg-2: #10141C;
+  --glass: rgba(110,150,210,0.045);
+  --glass-strong: rgba(110,150,210,0.09);
+  --border: rgba(110,150,210,0.10);
+  --text: #E8ECF4;
+  --text-dim: #7C8AA6;
+  --text-faint: #4A5670;
+
+  --mente: #A78BFA;
+  --deporte: #FB923C;
+  --nutricion: #4ADE80;
+  --salud: #38BDF8;
+  --personal: #FBBF24;
+  --accent: #5EEAD4;
+  --danger: #F87171;
+
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --ease: cubic-bezier(.22,1,.36,1);
+}
+
+*{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html,body{ margin:0; padding:0; }
+body{
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* halo frío tipo batcueva */
+body::before{
+  content:"";
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(circle at 15% 5%, rgba(56,189,248,0.10), transparent 40%),
+    radial-gradient(circle at 88% 15%, rgba(99,102,241,0.10), transparent 42%),
+    radial-gradient(circle at 50% 100%, rgba(30,58,138,0.16), transparent 48%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 60%);
+  pointer-events:none;
+  z-index:0;
+}
+
+.app{
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transform: scale(.9);
+  filter: blur(16px);
+  opacity: .35;
+  transition: transform 1.4s var(--ease), filter 1.4s var(--ease), opacity 1.4s var(--ease);
+}
+.app.revealed{
+  transform: scale(1);
+  filter: blur(0);
+  opacity: 1;
+}
+
+/* ---------------- Splash / onboarding ---------------- */
+#splash{
+  position: fixed; inset: 0; z-index: 100;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 26px;
+  background: var(--bg);
+  transition: opacity .6s var(--ease);
+}
+#splash.fade-out{ opacity: 0; pointer-events: none; }
+
+.splash-icon-wrap{
+  position: relative;
+  width: 150px; height: 88px;
+  display:flex; align-items:center; justify-content:center;
+}
+.splash-rays{
+  position:absolute;
+  top:50%; left:50%;
+  width: 360px; height: 360px;
+  margin: -180px 0 0 -180px;
+  border-radius:50%;
+  background: conic-gradient(from 0deg,
+    transparent 0deg, rgba(56,189,248,.20) 8deg, transparent 22deg,
+    transparent 42deg, rgba(99,102,241,.16) 50deg, transparent 64deg,
+    transparent 100deg, rgba(56,189,248,.18) 108deg, transparent 122deg,
+    transparent 190deg, rgba(99,102,241,.16) 198deg, transparent 212deg,
+    transparent 280deg, rgba(56,189,248,.18) 288deg, transparent 302deg,
+    transparent 360deg);
+  filter: blur(3px);
+  opacity: 0;
+  transform: scale(.35) rotate(0deg);
+  transition: opacity 1.1s ease, transform 1.7s var(--ease);
+  pointer-events:none;
+}
+#splash.show .splash-rays{
+  opacity: .85;
+  transform: scale(1) rotate(50deg);
+  animation: splashRaysSpin 14s linear infinite;
+  animation-delay: .6s;
+}
+#splash.zoom .splash-rays{
+  animation: none;
+  opacity: 1;
+  transform: scale(3.6) rotate(95deg);
+  transition: opacity .9s ease, transform 1.4s cubic-bezier(.65,0,1,1);
+}
+@keyframes splashRaysSpin{
+  from{ transform: scale(1) rotate(50deg); }
+  to{ transform: scale(1) rotate(410deg); }
+}
+.splash-burst{
+  position:absolute;
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56,189,248,.95), rgba(99,102,241,.45) 45%, transparent 75%);
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 1.2s cubic-bezier(.65,0,.35,1), opacity .5s ease;
+}
+.splash-icon{
+  position: relative;
+  width: 100%; height: 100%;
+  opacity: 0;
+  transform: scale(.55);
+  transition: transform .8s var(--ease), opacity .8s var(--ease);
+}
+.splash-icon svg{ width:100%; height:100%; display:block; }
+#splash.show .splash-icon{
+  opacity: 1;
+  transform: scale(1);
+  animation: splashBreathe 1.7s ease-in-out infinite;
+  animation-delay: .8s;
+}
+@keyframes splashBreathe{
+  0%,100%{ transform: scale(1); filter: drop-shadow(0 0 0 rgba(56,189,248,0)); }
+  50%{ transform: scale(1.05); filter: drop-shadow(0 0 24px rgba(56,189,248,.5)); }
+}
+#splash.zoom .splash-icon{
+  animation: none;
+  transform: scale(26);
+  opacity: 0;
+  transition: transform 1.4s cubic-bezier(.7,0,1,1), opacity 1s ease-in;
+}
+#splash.zoom .splash-burst{
+  transform: scale(55);
+  opacity: 1;
+  transition: transform 1.4s cubic-bezier(.65,0,.35,1), opacity .8s ease;
+}
+.splash-title{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity .6s var(--ease);
+}
+#splash.show .splash-title{ opacity: 1; }
+#splash.zoom .splash-title{ opacity: 0; transition: opacity .3s ease-out; }
+
+.splash-progress{
+  width: 140px; height: 3px; border-radius: 2px;
+  background: rgba(255,255,255,.07);
+  overflow: hidden;
+}
+.splash-progress-fill{
+  width: 0%; height:100%;
+  background: linear-gradient(90deg, var(--salud), var(--mente));
+  transition: width 1.7s linear;
+}
+#splash.show .splash-progress-fill{ width: 100%; }
+#splash.zoom .splash-progress{ opacity: 0; transition: opacity .3s ease; }
+
+/* ---------------- Topbar ---------------- */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  padding: max(18px, env(safe-area-inset-top)) 20px 8px;
+}
+.topbar .greet{
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+.topbar .date{
+  font-size: .8rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+  text-transform: capitalize;
+}
+.icon-btn{
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  cursor:pointer;
+  transition: transform .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+}
+.icon-btn:active{ transform: scale(.92); }
+.icon-btn:hover{ color: var(--text); border-color: var(--glass-strong); }
+
+/* ---------------- Views & transitions ---------------- */
+main{
+  flex: 1;
+  padding: 0 20px;
+  position: relative;
+  overflow: hidden;
+}
+.view{
+  position: absolute;
+  inset: 0;
+  padding: 4px 0 110px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.94) translateY(18px);
+  filter: blur(10px);
+  transition: opacity .45s var(--ease), transform .55s var(--ease), filter .55s var(--ease);
+  z-index: 1;
+}
+.view.active{
+  opacity: 1;
+  pointer-events: all;
+  transform: scale(1) translateY(0);
+  filter: blur(0);
+  z-index: 2;
+}
+.view.exiting{
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.06) translateY(-14px);
+  filter: blur(10px);
+  transition: opacity .35s var(--ease), transform .4s var(--ease), filter .4s var(--ease);
+  z-index: 1;
+}
+
+.section-title{
+  font-family: var(--font-display);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin: 28px 0 12px 4px;
+}
+.section-title.first{ margin-top: 6px; }
+
+/* ---------------- Compass ring ---------------- */
+.compass-wrap{
+  position: relative;
+  width: 230px; height: 230px;
+  margin: 18px auto 8px;
+}
+.compass-wrap svg{ width:100%; height:100%; transform: rotate(-90deg); }
+.ring-track{
+  fill:none; stroke: var(--border); stroke-width: 14;
+}
+.ring-progress{
+  fill:none; stroke-width: 14; stroke-linecap: round;
+  stroke: url(#ringGradient);
+  transition: stroke-dashoffset 1s var(--ease);
+}
+.compass-center{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center;
+}
+.compass-pct{
+  font-family: var(--font-mono);
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.compass-label{
+  font-size: .78rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+  letter-spacing: .4px;
+}
+.compass-wrap.all-done .ring-progress{
+  animation: ringPulse 1.8s var(--ease) infinite;
+}
+@keyframes ringPulse{
+  0%,100%{ filter: drop-shadow(0 0 0px rgba(94,234,212,0)); }
+  50%{ filter: drop-shadow(0 0 14px rgba(94,234,212,.55)); }
+}
+
+/* ---------------- Quote card ---------------- */
+.quote-card{
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin: 18px 0 4px;
+  backdrop-filter: blur(18px);
+}
+.quote-card .quote-text{
+  font-family: var(--font-display);
+  font-size: .98rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.quote-card .quote-tag{
+  margin-top: 8px;
+  font-size: .72rem;
+  color: var(--text-faint);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* ---------------- Rachas (resumen por módulo) ---------------- */
+.rachas-card{
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin: 14px 0 22px;
+  backdrop-filter: blur(16px);
+}
+.rachas-top{
+  display:flex; align-items:center; justify-content:space-between; gap: 14px;
+}
+.rachas-best{
+  font-family: var(--font-mono); font-size: 1.7rem; font-weight:700;
+}
+.rachas-label{
+  font-size: .72rem; color: var(--text-dim); letter-spacing: 1px;
+  text-transform: uppercase; margin-top: 2px;
+}
+.rachas-bars{ display:flex; gap:5px; align-items:flex-end; height: 46px; }
+.racha-bar-col{
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  gap:4px; height:100%; width:16px;
+}
+.racha-bar{ width:100%; border-radius:3px; opacity:.85; min-height:6px; transition: height .5s var(--ease); }
+.racha-bar-col span{ font-size:.6rem; color: var(--text-faint); }
+
+/* ---------------- Habit cards ---------------- */
+.habit-list{ display:flex; flex-direction:column; gap: 10px; }
+
+.habit-card{
+  display:flex; align-items:center; gap: 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cat-color, var(--accent));
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  backdrop-filter: blur(16px);
+  transition: border-color .25s var(--ease), background .25s var(--ease), transform .18s var(--ease);
+  cursor: pointer;
+}
+.habit-card:active{ transform: scale(.99); }
+.habit-card.done{
+  background: rgba(255,255,255,0.025);
+}
+.habit-icon{
+  font-size: 1.35rem;
+  width: 38px; height: 38px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.04);
+  flex-shrink:0;
+}
+.habit-info{ flex:1; min-width:0; }
+.habit-name{
+  font-weight: 600;
+  font-size: .95rem;
+  white-space: nowrap; overflow:hidden; text-overflow: ellipsis;
+}
+.habit-meta{
+  display:flex; align-items:center; gap: 10px;
+  margin-top: 4px;
+}
+.habit-streak{
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  color: var(--text-dim);
+  display:flex; align-items:center; gap: 4px;
+}
+.habit-streak b{ color: var(--text); font-weight:600; }
+.habit-grid{ display:flex; gap: 3px; margin-top: 8px; }
+.grid-dot{
+  width: 7px; height: 7px; border-radius: 2px;
+  background: rgba(255,255,255,.07);
+}
+.grid-dot.on{ background: var(--cat-color, var(--accent)); }
+
+.habit-check{
+  flex-shrink:0;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--cat-color, var(--accent));
+  display:flex; align-items:center; justify-content:center;
+  background: transparent;
+  position: relative;
+  transition: background .25s var(--ease), transform .2s var(--ease);
+}
+.habit-check svg{
+  width: 18px; height: 18px;
+  stroke: var(--bg);
+  stroke-width: 3;
+  fill:none;
+  stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset .35s var(--ease);
+}
+.habit-card.done .habit-check{
+  background: var(--cat-color, var(--accent));
+  transform: scale(1.04);
+}
+.habit-card.done .habit-check svg{ stroke-dashoffset: 0; }
+.habit-check.pop{ animation: checkPop .4s var(--ease); }
+@keyframes checkPop{
+  0%{ transform: scale(1); box-shadow: 0 0 0 0 rgba(94,234,212,.5); }
+  40%{ transform: scale(1.18); box-shadow: 0 0 0 10px rgba(94,234,212,0); }
+  100%{ transform: scale(1.04); box-shadow: 0 0 0 0 rgba(94,234,212,0); }
+}
+
+/* ---------------- Gráfico semanal (módulo Deporte) ---------------- */
+.weekly-bars{ margin-top: 10px; }
+.weekly-bars-label{
+  font-size: .62rem; color: var(--text-faint); text-transform: uppercase;
+  letter-spacing: 1.5px; margin-bottom: 6px;
+}
+.weekly-bars-row{ display:flex; gap:6px; align-items:flex-end; height: 38px; }
+.wk-bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%; }
+.wk-bar{ width:100%; border-radius:3px; opacity:.45; transition:height .5s var(--ease); }
+.wk-bar.full{ opacity:1; }
+.wk-bar-col span{ font-size:.58rem; color: var(--text-faint); font-family: var(--font-mono); }
+
+/* ---------------- Métricas de salud ---------------- */
+.metric-card{
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--salud);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  backdrop-filter: blur(16px);
+}
+.metric-head{ display:flex; align-items:center; gap:12px; }
+.metric-icon{
+  font-size:1.3rem; width:38px; height:38px; border-radius:50%;
+  background: rgba(255,255,255,.04);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.metric-info{ flex:1; min-width:0; }
+.metric-name{ font-weight:600; font-size:.95rem; }
+.metric-last{ font-size:.78rem; color: var(--text-dim); margin-top:2px; font-family: var(--font-mono); }
+.metric-chart{ margin: 10px 0 2px; }
+.metric-chart svg{ width:100%; height:64px; display:block; }
+.metric-entry{ display:flex; gap:8px; margin-top:12px; }
+.metric-input{ flex:1; }
+.metric-entry .btn{ flex-shrink:0; padding: 11px 16px; }
+
+/* ---------------- Empty / placeholder states ---------------- */
+.empty-state{
+  margin-top: 14px;
+  text-align:center;
+  padding: 38px 22px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(16px);
+}
+.empty-state .icon{ font-size: 2.4rem; margin-bottom: 10px; display:block; }
+.empty-state h3{
+  font-family: var(--font-display);
+  font-size: 1.05rem; margin: 0 0 6px;
+}
+.empty-state p{
+  color: var(--text-dim); font-size: .88rem; line-height:1.5; margin:0;
+}
+.empty-state .tag{
+  display:inline-block; margin-top:14px; padding: 5px 12px;
+  border-radius: 20px; font-size: .7rem; letter-spacing: 1.5px;
+  text-transform: uppercase; font-weight:600;
+  border: 1px solid var(--border); color: var(--text-faint);
+}
+
+/* ---------------- Buttons ---------------- */
+.btn{
+  font-family: var(--font-body);
+  font-weight: 600; font-size: .88rem;
+  border: none; border-radius: var(--radius-sm);
+  padding: 11px 18px;
+  cursor:pointer;
+  transition: transform .15s var(--ease), opacity .15s var(--ease);
+}
+.btn:active{ transform: scale(.97); }
+.btn-primary{ background: var(--accent); color: #06201C; }
+.btn-ghost{
+  background: var(--glass); color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-danger{ background: rgba(248,113,113,.12); color: var(--danger); border:1px solid rgba(248,113,113,.3); }
+.btn-block{ width:100%; }
+
+.view-header{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top: 6px; margin-bottom: 4px;
+}
+.view-header h2{
+  font-family: var(--font-display);
+  font-size: 1.3rem; margin:0;
+}
+.add-btn{
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color:#06201C;
+  border:none; font-size: 1.3rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition: transform .15s var(--ease);
+}
+.add-btn:active{ transform: scale(.9) rotate(45deg); }
+
+/* ---------------- Bottom nav ---------------- */
+.bottomnav{
+  position: fixed; bottom:0; left:0; right:0;
+  display:flex; justify-content:center;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 10;
+  pointer-events:none;
+}
+.bottomnav-inner{
+  pointer-events:all;
+  width: calc(100% - 32px); max-width: 448px;
+  display:flex; justify-content:space-around;
+  background: rgba(14,18,26,0.7);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 8px 4px;
+  backdrop-filter: blur(22px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.nav-item{
+  display:flex; flex-direction:column; align-items:center; gap: 3px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  color: var(--text-faint);
+  font-size: .65rem; font-weight:600; letter-spacing:.4px;
+  cursor:pointer;
+  transition: color .25s var(--ease), background .25s var(--ease);
+  flex: 1;
+}
+.nav-item .nav-icon{ font-size: 1.15rem; transition: transform .3s var(--ease); }
+.nav-item.active{ color: var(--text); background: var(--glass); }
+.nav-item.active .nav-icon{ transform: translateY(-2px) scale(1.08); }
+
+/* ---------------- Modal ---------------- */
+.modal-overlay{
+  position: fixed; inset:0; z-index: 50;
+  background: rgba(5,7,11,.6);
+  backdrop-filter: blur(4px);
+  display:flex; align-items:flex-end; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition: opacity .3s var(--ease);
+}
+.modal-overlay.open{ opacity:1; pointer-events:all; }
+.modal-sheet{
+  width:100%; max-width: 480px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 26px 26px 0 0;
+  padding: 20px 22px max(24px, env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform .4s var(--ease);
+  max-height: 86vh; overflow-y:auto;
+}
+.modal-overlay.open .modal-sheet{ transform: translateY(0); }
+.modal-sheet h3{
+  font-family: var(--font-display); font-size: 1.15rem; margin: 6px 0 18px;
+}
+.modal-handle{
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--border); margin: 0 auto 14px;
+}
+.form-group{ margin-bottom: 16px; }
+.form-group label{
+  display:block; font-size: .76rem; color: var(--text-dim);
+  letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;
+}
+.text-input{
+  width:100%; background: var(--glass); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px;
+  color: var(--text); font-family: var(--font-body); font-size: .95rem;
+}
+.text-input:focus{ outline: none; border-color: var(--accent); }
+
+.emoji-grid{ display:flex; flex-wrap:wrap; gap: 8px; }
+.emoji-option{
+  width: 42px; height:42px; border-radius: 12px;
+  background: var(--glass); border: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size: 1.25rem; cursor:pointer;
+  transition: border-color .2s var(--ease), transform .15s var(--ease);
+}
+.emoji-option.selected{ border-color: var(--accent); transform: scale(1.07); background: rgba(94,234,212,.1); }
+
+.category-row{ display:flex; gap:8px; flex-wrap:wrap; }
+.category-chip{
+  display:flex; align-items:center; gap:6px;
+  padding: 8px 13px; border-radius: 20px;
+  background: var(--glass); border: 1px solid var(--border);
+  font-size: .82rem; font-weight:600; cursor:pointer;
+  transition: border-color .2s var(--ease), background .2s var(--ease);
+}
+.category-chip .dot{ width:9px; height:9px; border-radius:50%; }
+.category-chip.selected{ border-color: var(--chip-color); background: color-mix(in srgb, var(--chip-color) 16%, transparent); }
+
+.freq-options{ display:flex; gap:8px; }
+.freq-option{
+  flex:1; text-align:center; padding: 10px 6px; border-radius: var(--radius-sm);
+  background: var(--glass); border:1px solid var(--border);
+  font-size: .78rem; font-weight:600; cursor:pointer;
+  transition: border-color .2s var(--ease), color .2s var(--ease);
+  color: var(--text-dim);
+}
+.freq-option.selected{ border-color: var(--accent); color: var(--text); }
+
+.weekday-row{ display:flex; gap:6px; margin-top: 10px; }
+.weekday-btn{
+  flex:1; aspect-ratio:1; border-radius: 50%;
+  background: var(--glass); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size: .78rem; font-weight:700; color: var(--text-dim);
+  cursor:pointer; transition: all .2s var(--ease);
+}
+.weekday-btn.selected{ background: var(--accent); color:#06201C; border-color: var(--accent); }
+
+.weekly-target{ display:flex; align-items:center; gap: 14px; margin-top: 10px; }
+.stepper{
+  display:flex; align-items:center; gap: 14px;
+  background: var(--glass); border:1px solid var(--border);
+  border-radius: 20px; padding: 8px 16px;
+}
+.stepper button{
+  width:28px; height:28px; border-radius:50%; border:none;
+  background: var(--glass-strong); color: var(--text);
+  font-size: 1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.stepper span{ font-family: var(--font-mono); font-size: 1.1rem; min-width: 20px; text-align:center; }
+
+.modal-actions{ display:flex; gap: 10px; margin-top: 6px; }
+.hidden-block{ display:none; }
+
+/* ---------------- Toast ---------------- */
+#toast-container{
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left:0; right:0;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  z-index: 60; pointer-events:none;
+}
+.toast{
+  background: rgba(14,18,26,.92);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: .85rem; font-weight:600;
+  display:flex; align-items:center; gap:10px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  transform: translateY(-40px); opacity:0;
+  animation: toastIn .5s var(--ease) forwards;
+  max-width: 88%;
+}
+@keyframes toastIn{
+  to{ transform: translateY(0); opacity:1; }
+}
+.toast.out{ animation: toastOut .35s var(--ease) forwards; }
+@keyframes toastOut{ to{ transform: translateY(-40px); opacity:0; } }
+
+/* ---------------- Accesibilidad: reducir movimiento ---------------- */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration: .001s !important;
+    transition-duration: .001s !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== SPLASH / ONBOARDING ===================== -->
+<div id="splash">
+  <div class="splash-icon-wrap">
+    <div class="splash-rays"></div>
+    <div class="splash-burst"></div>
+    <div class="splash-icon">
+      <svg viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="splashGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1E3A8A"/>
+            <stop offset="45%" stop-color="#38BDF8"/>
+            <stop offset="100%" stop-color="#A78BFA"/>
+          </linearGradient>
+        </defs>
+        <g fill="url(#splashGradient)">
+          <polygon points="42,18 50,2 58,18"/>
+          <polygon points="62,18 70,2 78,18"/>
+          <ellipse cx="60" cy="40" rx="13" ry="22"/>
+          <path d="M48,28 C30,22 10,28 2,42 C14,50 30,48 42,40 C38,52 42,60 50,60 C54,48 54,36 48,28 Z"/>
+          <path d="M72,28 C90,22 110,28 118,42 C106,50 90,48 78,40 C82,52 78,60 70,60 C66,48 66,36 72,28 Z"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="splash-title">Brújula</div>
+  <div class="splash-progress"><div class="splash-progress-fill"></div></div>
+</div>
+
+<div class="app">
+
+  <!-- ===================== TOPBAR ===================== -->
+  <header class="topbar">
+    <div>
+      <div class="greet" id="greet">Hola</div>
+      <div class="date" id="dateLabel">—</div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="Ajustes">⚙︎</button>
+  </header>
+
+  <main>
+
+    <!-- ===================== VISTA: HOY ===================== -->
+    <section class="view active" id="view-hoy">
+      <div class="compass-wrap" id="compassWrap">
+        <svg viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#A78BFA"/>
+              <stop offset="28%" stop-color="#FB923C"/>
+              <stop offset="55%" stop-color="#4ADE80"/>
+              <stop offset="78%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#FBBF24"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="110" cy="110" r="98"/>
+          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="98"/>
+        </svg>
+        <div class="compass-center">
+          <div class="compass-pct" id="compassPct">0%</div>
+          <div class="compass-label" id="compassLabel">0 / 0 hábitos hoy</div>
+        </div>
+      </div>
+
+      <div class="quote-card">
+        <div class="quote-text" id="quoteText">—</div>
+        <div class="quote-tag">Brújula del día</div>
+      </div>
+
+      <div class="section-title">Pendientes hoy</div>
+      <div class="habit-list" id="todayList"></div>
+    </section>
+
+    <!-- ===================== VISTA: HÁBITOS ===================== -->
+    <section class="view" id="view-habitos">
+      <div class="view-header">
+        <h2>Hábitos</h2>
+        <button class="add-btn" data-add-module="habitos" aria-label="Nuevo hábito">+</button>
+      </div>
+      <div id="rachasHabitos"></div>
+      <div class="habit-list" id="listHabitos"></div>
+    </section>
+
+    <!-- ===================== VISTA: NUTRICIÓN ===================== -->
+    <section class="view" id="view-nutricion">
+      <div class="view-header">
+        <h2>Nutrición</h2>
+        <button class="add-btn" data-add-module="nutricion" aria-label="Nuevo en nutrición">+</button>
+      </div>
+      <div id="rachasNutricion"></div>
+      <div class="habit-list" id="listNutricion"></div>
+    </section>
+
+    <!-- ===================== VISTA: DEPORTE ===================== -->
+    <section class="view" id="view-deporte">
+      <div class="view-header">
+        <h2>Deporte</h2>
+        <button class="add-btn" data-add-module="deporte" aria-label="Nuevo ejercicio">+</button>
+      </div>
+      <div id="rachasDeporte"></div>
+      <div class="habit-list" id="listDeporte"></div>
+    </section>
+
+    <!-- ===================== VISTA: SALUD ===================== -->
+    <section class="view" id="view-salud">
+      <div class="view-header">
+        <h2>Salud</h2>
+        <button class="add-btn" id="addMetricBtn" aria-label="Nueva métrica">+</button>
+      </div>
+      <div class="habit-list" id="metricsList"></div>
+    </section>
+
+  </main>
+
+  <!-- ===================== BOTTOM NAV ===================== -->
+  <nav class="bottomnav">
+    <div class="bottomnav-inner">
+      <div class="nav-item active" data-view="view-hoy">
+        <span class="nav-icon">🧭</span><span>Hoy</span>
+      </div>
+      <div class="nav-item" data-view="view-habitos">
+        <span class="nav-icon">✅</span><span>Hábitos</span>
+      </div>
+      <div class="nav-item" data-view="view-nutricion">
+        <span class="nav-icon">🥗</span><span>Nutrición</span>
+      </div>
+      <div class="nav-item" data-view="view-deporte">
+        <span class="nav-icon">🏋️</span><span>Deporte</span>
+      </div>
+      <div class="nav-item" data-view="view-salud">
+        <span class="nav-icon">🩺</span><span>Salud</span>
+      </div>
+    </div>
+  </nav>
+</div>
+
+<!-- ===================== MODAL: NUEVO/EDITAR ELEMENTO ===================== -->
+<div class="modal-overlay" id="habitModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3 id="modalTitle">Nuevo hábito</h3>
+
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" class="text-input" id="habitName" placeholder="Ej. Meditar 10 min" maxlength="40">
+    </div>
+
+    <div class="form-group">
+      <label>Icono</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <div class="form-group" id="categoryGroup">
+      <label>Categoría</label>
+      <div class="category-row" id="categoryRow"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Frecuencia</label>
+      <div class="freq-options" id="freqOptions">
+        <div class="freq-option" data-freq="daily">Diario</div>
+        <div class="freq-option" data-freq="days">Días concretos</div>
+        <div class="freq-option" data-freq="weekly">X veces/semana</div>
+      </div>
+      <div class="weekday-row hidden-block" id="weekdayRow">
+        <div class="weekday-btn" data-day="1">L</div>
+        <div class="weekday-btn" data-day="2">M</div>
+        <div class="weekday-btn" data-day="3">X</div>
+        <div class="weekday-btn" data-day="4">J</div>
+        <div class="weekday-btn" data-day="5">V</div>
+        <div class="weekday-btn" data-day="6">S</div>
+        <div class="weekday-btn" data-day="0">D</div>
+      </div>
+      <div class="weekly-target hidden-block" id="weeklyTarget">
+        <span style="font-size:.85rem; color:var(--text-dim);">Veces por semana</span>
+        <div class="stepper">
+          <button type="button" id="targetMinus">–</button>
+          <span id="targetValue">3</span>
+          <button type="button" id="targetPlus">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-block" id="cancelBtn">Cancelar</button>
+      <button class="btn btn-primary btn-block" id="saveBtn">Guardar</button>
+    </div>
+    <div class="modal-actions" id="deleteRow" style="display:none;">
+      <button class="btn btn-danger btn-block" id="deleteBtn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: NUEVA/EDITAR MÉTRICA DE SALUD ===================== -->
+<div class="modal-overlay" id="metricModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3 id="metricModalTitle">Nueva métrica</h3>
+
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" class="text-input" id="metricName" placeholder="Ej. Peso" maxlength="30">
+    </div>
+    <div class="form-group">
+      <label>Unidad</label>
+      <input type="text" class="text-input" id="metricUnit" placeholder="Ej. kg, %, ppm" maxlength="10">
+    </div>
+    <div class="form-group">
+      <label>Icono</label>
+      <div class="emoji-grid" id="metricEmojiGrid"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-block" id="metricCancelBtn">Cancelar</button>
+      <button class="btn btn-primary btn-block" id="metricSaveBtn">Guardar</button>
+    </div>
+    <div class="modal-actions" id="metricDeleteRow" style="display:none;">
+      <button class="btn btn-danger btn-block" id="metricDeleteBtn">Eliminar métrica</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: AJUSTES / BACKUP ===================== -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3>Ajustes</h3>
+    <div class="form-group">
+      <label>Copia de seguridad</label>
+      <p style="color:var(--text-dim); font-size:.85rem; line-height:1.5; margin-top:0;">
+        Exporta todos tus datos (hábitos, nutrición, deporte y salud) a un archivo JSON, o impórtalos de nuevo si cambias de móvil.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-block" id="exportBtn">Exportar</button>
+        <button class="btn btn-ghost btn-block" id="importBtn">Importar</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary btn-block" id="closeSettingsBtn">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+/* ====================================================
+   BRÚJULA — datos, categorías y módulos
+   ==================================================== */
+const CATEGORIES = {
+  mente:     { label: 'Mente',     color: '#A78BFA' },
+  deporte:   { label: 'Deporte',   color: '#FB923C' },
+  nutricion: { label: 'Nutrición', color: '#4ADE80' },
+  salud:     { label: 'Salud',     color: '#38BDF8' },
+  personal:  { label: 'Personal',  color: '#FBBF24' },
+};
+
+const MODULES = {
+  habitos:   { label: 'Hábitos',   icon: '✅' },
+  nutricion: { label: 'Nutrición', icon: '🥗' },
+  deporte:   { label: 'Deporte',   icon: '🏋️' },
+};
+
+const EMOJI_OPTIONS = ['🧘','📖','💪','🥗','💧','😴','📝','📵','🏃','🚴','🎯','📚','🧠','☀️','🌙','✅','🧹','🎨','💼','🚭','🍳','🥦','🍎','🏊','🤸','🥤'];
+const METRIC_EMOJIS = ['⚖️','📏','📊','❤️','🩸','💤','🫁','🧬'];
+
+const QUOTES = [
+  'Una racha no se rompe por un mal día, se rompe por dejar de intentarlo al día siguiente.',
+  'No necesitas motivación, necesitas un sistema. Hoy, suma un ladrillo más.',
+  'El progreso real es aburrido de cerca y espectacular en perspectiva. Sigue.',
+  'Pequeño y constante le gana a grande y esporádico. Casi siempre.',
+  'Hoy no tiene que ser perfecto. Solo tiene que sumar a la racha.',
+  'La versión de ti de dentro de un año empieza con lo que hagas hoy.',
+  'Disciplina es simplemente recordarte a ti mismo lo que quieres.',
+  'Cada check de hoy es un voto por la persona que quieres ser.',
+  'No cuentes los días, haz que los días cuenten.',
+  'La motivación te hace empezar. El hábito te hace continuar.',
+  'Un 1% mejor cada día no se siente a nada. En un año, lo es todo.',
+  'Lo que se mide, mejora. Lo que se repite, se convierte en identidad.',
+];
+
+const DEFAULT_HABITS = [
+  { name: 'Meditar 10 min',                    icon: '🧘', category: 'mente',     module: 'habitos',   frequency: { type: 'daily' } },
+  { name: 'Leer 20 páginas',                   icon: '📖', category: 'mente',     module: 'habitos',   frequency: { type: 'daily' } },
+  { name: 'Planificar el día',                 icon: '📝', category: 'personal',  module: 'habitos',   frequency: { type: 'daily' } },
+  { name: 'Desconexión digital antes de dormir', icon: '📵', category: 'mente',   module: 'habitos',   frequency: { type: 'daily' } },
+  { name: 'Dormir antes de las 00:00',         icon: '😴', category: 'salud',     module: 'habitos',   frequency: { type: 'daily' } },
+  { name: 'Comida real, sin ultraprocesados',  icon: '🥗', category: 'nutricion', module: 'nutricion', frequency: { type: 'daily' } },
+  { name: 'Hidratación (2L de agua)',          icon: '💧', category: 'nutricion', module: 'nutricion', frequency: { type: 'daily' } },
+  { name: 'Entrenar',                          icon: '💪', category: 'deporte',   module: 'deporte',   frequency: { type: 'weekly', target: 4 } },
+];
+
+const DEFAULT_METRICS = [
+  { name: 'Peso',            unit: 'kg', icon: '⚖️' },
+  { name: 'Grasa corporal',  unit: '%',  icon: '📊' },
+];
+
+const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
+const STORAGE_KEY = 'brujula:data:v2';
+
+/* ====================================================
+   Estado
+   ==================================================== */
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.habits)){
+        parsed.habits.forEach(h=>{ if(!h.module) h.module = 'habitos'; if(h.lastMilestone===undefined) h.lastMilestone=0; });
+        if(!Array.isArray(parsed.metrics)) parsed.metrics = defaultMetrics();
+        return parsed;
+      }
+    }
+    // migración desde v1 (solo hábitos)
+    const old = localStorage.getItem('brujula:data:v1');
+    if(old){
+      const parsedOld = JSON.parse(old);
+      if(parsedOld && Array.isArray(parsedOld.habits)){
+        parsedOld.habits.forEach(h=>{ if(!h.module) h.module = 'habitos'; });
+        parsedOld.metrics = defaultMetrics();
+        return parsedOld;
+      }
+    }
+  }catch(e){ console.warn('No se pudo leer el estado guardado', e); }
+
+  const today = fmt(new Date());
+  return {
+    habits: DEFAULT_HABITS.map((h, i) => ({
+      id: 'h' + Date.now() + '_' + i,
+      name: h.name,
+      icon: h.icon,
+      category: h.category,
+      module: h.module,
+      frequency: h.frequency,
+      history: {},
+      createdAt: today,
+      lastMilestone: 0,
+    })),
+    metrics: defaultMetrics(),
+  };
+}
+
+function defaultMetrics(){
+  return DEFAULT_METRICS.map((m,i)=>({
+    id: 'met'+Date.now()+'_'+i,
+    name: m.name, unit: m.unit, icon: m.icon, entries: {},
+  }));
+}
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ====================================================
+   Utilidades de fecha
+   ==================================================== */
+function fmt(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function todayStr(){ return fmt(new Date()); }
+function startOfDay(d){ const n = new Date(d); n.setHours(0,0,0,0); return n; }
+
+function formatShortDate(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  return d.toLocaleDateString('es-ES',{ day:'numeric', month:'short' });
+}
+
+// Lunes = inicio de semana
+function weekStart(date){
+  const d = startOfDay(date);
+  const offset = (d.getDay() + 6) % 7; // 0 = lunes
+  d.setDate(d.getDate() - offset);
+  return d;
+}
+
+function countCompletionsInWeek(habit, date){
+  const ws = weekStart(date);
+  let count = 0;
+  for(let i=0;i<7;i++){
+    const d = new Date(ws); d.setDate(ws.getDate()+i);
+    if(d > date) break;
+    if(habit.history[fmt(d)]) count++;
+  }
+  return count;
+}
+
+function scheduledOn(habit, date){
+  if(habit.frequency.type === 'daily') return true;
+  if(habit.frequency.type === 'days') return habit.frequency.days.includes(date.getDay());
+  return true; // weekly se trata aparte
+}
+
+function isDueToday(habit, date){
+  const key = fmt(date);
+  if(habit.frequency.type === 'weekly'){
+    if(habit.history[key]) return true;
+    const count = countCompletionsInWeek(habit, date);
+    return count < habit.frequency.target;
+  }
+  return scheduledOn(habit, date);
+}
+
+function computeStreak(habit){
+  const today = startOfDay(new Date());
+  const created = startOfDay(new Date(habit.createdAt));
+
+  if(habit.frequency.type === 'weekly'){
+    let streak = 0;
+    let weekCursor = weekStart(today);
+    const currentCount = countCompletionsInWeek(habit, today);
+    if(currentCount >= habit.frequency.target) streak++;
+    weekCursor.setDate(weekCursor.getDate() - 7);
+    const createdWeek = weekStart(created);
+    while(weekCursor >= createdWeek){
+      const weekEnd = new Date(weekCursor); weekEnd.setDate(weekEnd.getDate()+6);
+      const count = countCompletionsInWeek(habit, weekEnd);
+      if(count >= habit.frequency.target){
+        streak++;
+        weekCursor.setDate(weekCursor.getDate() - 7);
+      } else break;
+    }
+    return streak;
+  }
+
+  let streak = 0;
+  let cursor = new Date(today);
+  while(cursor >= created){
+    if(scheduledOn(habit, cursor)){
+      const key = fmt(cursor);
+      if(habit.history[key]){
+        streak++;
+      } else if(key === todayStr()){
+        // hoy aún no marcado: no rompe la racha todavía
+      } else {
+        break;
+      }
+    }
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/* ====================================================
+   Render: Topbar
+   ==================================================== */
+function renderTopbar(){
+  const now = new Date();
+  const hour = now.getHours();
+  let greet = 'Buenas noches';
+  if(hour < 12) greet = 'Buenos días';
+  else if(hour < 20) greet = 'Buenas tardes';
+  document.getElementById('greet').textContent = greet;
+
+  const dateStr = now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('dateLabel').textContent = dateStr;
+
+  const dayIndex = Math.floor((now - new Date(now.getFullYear(),0,0)) / 86400000);
+  document.getElementById('quoteText').textContent = QUOTES[dayIndex % QUOTES.length];
+}
+
+/* ====================================================
+   Render: Brújula (Hoy)
+   ==================================================== */
+function renderHoy(){
+  const today = startOfDay(new Date());
+  const dueHabits = state.habits.filter(h => isDueToday(h, today));
+  const doneHabits = dueHabits.filter(h => h.history[todayStr()]);
+  const total = dueHabits.length;
+  const done = doneHabits.length;
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+
+  const r = 98;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (pct/100) * circumference;
+  const ring = document.getElementById('ringProgress');
+  ring.style.strokeDasharray = circumference;
+  ring.style.strokeDashoffset = offset;
+
+  document.getElementById('compassPct').textContent = pct + '%';
+  document.getElementById('compassLabel').textContent = `${done} / ${total} hábitos hoy`;
+
+  const wrap = document.getElementById('compassWrap');
+  wrap.classList.toggle('all-done', total > 0 && done === total);
+
+  const sorted = [...dueHabits].sort((a,b)=>{
+    const aDone = a.history[todayStr()] ? 1 : 0;
+    const bDone = b.history[todayStr()] ? 1 : 0;
+    return aDone - bDone;
+  });
+
+  const list = document.getElementById('todayList');
+  if(sorted.length === 0){
+    list.innerHTML = `
+      <div class="empty-state">
+        <span class="icon">🌱</span>
+        <h3>Nada programado para hoy</h3>
+        <p>Crea elementos desde Hábitos, Nutrición o Deporte para empezar a construir tu rutina.</p>
+      </div>`;
+    return;
+  }
+  list.innerHTML = sorted.map(h => habitCardHTML(h, false, true)).join('');
+}
+
+/* ====================================================
+   Render genérico de módulo (Hábitos / Nutrición / Deporte)
+   ==================================================== */
+function moduleIdSuffix(moduleKey){
+  return moduleKey.charAt(0).toUpperCase() + moduleKey.slice(1);
+}
+
+function renderModule(moduleKey){
+  const items = state.habits.filter(h => h.module === moduleKey);
+  const color = CATEGORIES[moduleKey] ? CATEGORIES[moduleKey].color : '#A78BFA';
+  const suffix = moduleIdSuffix(moduleKey);
+
+  const rachasEl = document.getElementById('rachas'+suffix);
+  rachasEl.innerHTML = items.length ? rachasSummaryHTML(items, color) : '';
+
+  const list = document.getElementById('list'+suffix);
+  if(items.length === 0){
+    list.innerHTML = emptyStateForModule(moduleKey);
+  } else {
+    list.innerHTML = items.map(h => habitCardHTML(h, true, false)).join('');
+  }
+}
+
+function emptyStateForModule(moduleKey){
+  const messages = {
+    habitos:   { icon:'✅', title:'Aún no tienes hábitos', text:'Pulsa "+" para crear el primero: algo de mente, productividad o rutina personal.' },
+    nutricion: { icon:'🥗', title:'Tu nutrición, a tu manera', text:'Añade comidas, rutinas o costumbres que quieras seguir cada día, como "comida real" o "5 raciones de fruta/verdura".' },
+    deporte:   { icon:'🏋️', title:'Tus entrenos, organizados', text:'Añade tus ejercicios o sesiones y cuántas veces por semana quieres hacerlos.' },
+  };
+  const m = messages[moduleKey];
+  return `
+    <div class="empty-state">
+      <span class="icon">${m.icon}</span>
+      <h3>${m.title}</h3>
+      <p>${m.text}</p>
+    </div>`;
+}
+
+/* ====================================================
+   Rachas: resumen de racha + cumplimiento últimos 7 días
+   ==================================================== */
+function rachasSummaryHTML(items, color){
+  let best = 0;
+  items.forEach(it => { best = Math.max(best, computeStreak(it)); });
+
+  const today = startOfDay(new Date());
+  const dayNames = ['L','M','X','J','V','S','D'];
+  const bars = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    const due = items.filter(it => it.frequency.type === 'weekly' ? true : scheduledOn(it, d));
+    const doneCount = due.filter(it => it.history[fmt(d)]).length;
+    const pct = due.length ? doneCount/due.length : 0;
+    const h = Math.max(6, Math.round(pct*100));
+    bars.push(`
+      <div class="racha-bar-col">
+        <div class="racha-bar" style="height:${h}%; background:${color}"></div>
+        <span>${dayNames[(d.getDay()+6)%7]}</span>
+      </div>`);
+  }
+
+  return `
+    <div class="rachas-card">
+      <div class="rachas-top">
+        <div>
+          <div class="rachas-best">🔥 ${best}</div>
+          <div class="rachas-label">Mejor racha activa</div>
+        </div>
+        <div class="rachas-bars">${bars.join('')}</div>
+      </div>
+    </div>`;
+}
+
+/* ====================================================
+   Gráfico semanal para elementos "X veces/semana"
+   ==================================================== */
+function weeklyBarsHTML(habit){
+  const cat = CATEGORIES[habit.category] || CATEGORIES.personal;
+  const today = startOfDay(new Date());
+  const weeks = [];
+  let ws = weekStart(today);
+  for(let i=0;i<6;i++){
+    const refDate = (i===0) ? today : (()=>{ const e=new Date(ws); e.setDate(e.getDate()+6); return e; })();
+    const count = countCompletionsInWeek(habit, refDate);
+    weeks.unshift({ count, target: habit.frequency.target });
+    ws.setDate(ws.getDate()-7);
+  }
+  const bars = weeks.map(w=>{
+    const pct = Math.min(100, Math.round((w.count/w.target)*100));
+    const full = w.count >= w.target;
+    return `
+      <div class="wk-bar-col">
+        <div class="wk-bar ${full?'full':''}" style="height:${Math.max(8,pct)}%; background:${cat.color}"></div>
+        <span>${w.count}/${w.target}</span>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="weekly-bars">
+      <div class="weekly-bars-label">Últimas 6 semanas</div>
+      <div class="weekly-bars-row">${bars}</div>
+    </div>`;
+}
+
+/* ====================================================
+   Tarjeta de hábito / elemento
+   ==================================================== */
+function freqLabel(habit){
+  if(habit.frequency.type === 'daily') return 'Cada día';
+  if(habit.frequency.type === 'days'){
+    const names = ['D','L','M','X','J','V','S'];
+    return habit.frequency.days.slice().sort().map(d=>names[d]).join(' · ');
+  }
+  return `${habit.frequency.target}x / semana`;
+}
+
+function habitCardHTML(habit, showDetails, showModuleBadge){
+  const cat = CATEGORIES[habit.category] || CATEGORIES.personal;
+  const done = !!habit.history[todayStr()];
+  const streak = computeStreak(habit);
+
+  let detailsHTML = '';
+  if(showDetails){
+    if(habit.frequency.type === 'weekly'){
+      detailsHTML = weeklyBarsHTML(habit);
+    } else {
+      const cells = [];
+      const today = startOfDay(new Date());
+      for(let i=6;i>=0;i--){
+        const d = new Date(today); d.setDate(d.getDate()-i);
+        const on = !!habit.history[fmt(d)];
+        cells.push(`<div class="grid-dot ${on?'on':''}" style="--cat-color:${cat.color}"></div>`);
+      }
+      detailsHTML = `<div class="habit-grid">${cells.join('')}</div>`;
+    }
+  }
+
+  const moduleBadge = showModuleBadge && MODULES[habit.module] ? ` · ${MODULES[habit.module].icon}` : '';
+
+  return `
+    <div class="habit-card ${done?'done':''}" style="--cat-color:${cat.color}" data-id="${habit.id}">
+      <div class="habit-icon">${habit.icon}</div>
+      <div class="habit-info">
+        <div class="habit-name">${escapeHTML(habit.name)}</div>
+        <div class="habit-meta">
+          <div class="habit-streak">🔥 <b>${streak}</b> ${streak===1?'día':'días'} · ${freqLabel(habit)}${moduleBadge}</div>
+        </div>
+        ${detailsHTML}
+      </div>
+      <div class="habit-check" data-check="${habit.id}">
+        <svg viewBox="0 0 24 24"><polyline points="4,13 9,18 20,6"/></svg>
+      </div>
+    </div>`;
+}
+
+function escapeHTML(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ====================================================
+   Acciones: marcar hábito
+   ==================================================== */
+function toggleHabit(id){
+  const habit = state.habits.find(h=>h.id===id);
+  if(!habit) return;
+  const key = todayStr();
+  const wasDone = !!habit.history[key];
+
+  if(wasDone){
+    delete habit.history[key];
+  } else {
+    habit.history[key] = true;
+    const newStreak = computeStreak(habit);
+    if(MILESTONES.includes(newStreak) && newStreak > (habit.lastMilestone||0)){
+      habit.lastMilestone = newStreak;
+      showToast(`🎉 ¡${newStreak} días de racha en "${habit.name}"!`);
+    }
+  }
+  saveState();
+  renderAll();
+}
+
+/* ====================================================
+   Toasts
+   ==================================================== */
+function showToast(msg){
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(()=>{
+    el.classList.add('out');
+    setTimeout(()=>el.remove(), 400);
+  }, 3200);
+}
+
+/* ====================================================
+   Navegación
+   ==================================================== */
+function renderViewById(viewId){
+  if(viewId === 'view-hoy') renderHoy();
+  else if(viewId === 'view-habitos') renderModule('habitos');
+  else if(viewId === 'view-nutricion') renderModule('nutricion');
+  else if(viewId === 'view-deporte') renderModule('deporte');
+  else if(viewId === 'view-salud') renderSalud();
+}
+
+function switchView(viewId){
+  const current = document.querySelector('.view.active');
+  const target = document.getElementById(viewId);
+  if(current === target) return;
+
+  if(current){
+    current.classList.remove('active');
+    current.classList.add('exiting');
+    setTimeout(()=> current.classList.remove('exiting'), 450);
+  }
+  target.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.dataset.view === viewId);
+  });
+  renderViewById(viewId);
+}
+
+/* ====================================================
+   Modal: nuevo / editar elemento
+   ==================================================== */
+let editingId = null;
+let modalState = { module:'habitos', icon: '🧘', category: 'mente', freq: 'daily', days: [], target: 3 };
+
+function buildEmojiGrid(){
+  const grid = document.getElementById('emojiGrid');
+  grid.innerHTML = EMOJI_OPTIONS.map(e=>`<div class="emoji-option" data-emoji="${e}">${e}</div>`).join('');
+  grid.querySelectorAll('.emoji-option').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      modalState.icon = el.dataset.emoji;
+      grid.querySelectorAll('.emoji-option').forEach(o=>o.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+}
+
+function buildCategoryRow(){
+  const row = document.getElementById('categoryRow');
+  row.innerHTML = Object.entries(CATEGORIES).map(([key,c])=>
+    `<div class="category-chip" data-cat="${key}" style="--chip-color:${c.color}">
+       <span class="dot" style="background:${c.color}"></span>${c.label}
+     </div>`).join('');
+  row.querySelectorAll('.category-chip').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      modalState.category = el.dataset.cat;
+      row.querySelectorAll('.category-chip').forEach(o=>o.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+}
+
+function setFreqUI(freq){
+  modalState.freq = freq;
+  document.querySelectorAll('#freqOptions .freq-option').forEach(el=>{
+    el.classList.toggle('selected', el.dataset.freq === freq);
+  });
+  document.getElementById('weekdayRow').classList.toggle('hidden-block', freq !== 'days');
+  document.getElementById('weeklyTarget').classList.toggle('hidden-block', freq !== 'weekly');
+}
+
+const MODAL_TITLES = {
+  habitos:   { create: 'Nuevo hábito',    edit: 'Editar hábito' },
+  nutricion: { create: 'Nuevo hábito nutricional', edit: 'Editar hábito nutricional' },
+  deporte:   { create: 'Nuevo ejercicio', edit: 'Editar ejercicio' },
+};
+
+function openHabitModal(habit, presetModule){
+  editingId = habit ? habit.id : null;
+  const module = habit ? habit.module : (presetModule || 'habitos');
+  const titles = MODAL_TITLES[module] || MODAL_TITLES.habitos;
+  document.getElementById('modalTitle').textContent = habit ? titles.edit : titles.create;
+  document.getElementById('deleteRow').style.display = habit ? 'flex' : 'none';
+  document.getElementById('habitName').value = habit ? habit.name : '';
+
+  modalState = {
+    module,
+    icon: habit ? habit.icon : '🧘',
+    category: habit ? habit.category : (module !== 'habitos' ? module : 'mente'),
+    freq: habit ? habit.frequency.type : 'daily',
+    days: habit && habit.frequency.type==='days' ? [...habit.frequency.days] : [],
+    target: habit && habit.frequency.type==='weekly' ? habit.frequency.target : 3,
+  };
+
+  document.getElementById('categoryGroup').classList.toggle('hidden-block', module !== 'habitos');
+
+  document.querySelectorAll('#emojiGrid .emoji-option').forEach(o=>{
+    o.classList.toggle('selected', o.dataset.emoji === modalState.icon);
+  });
+  document.querySelectorAll('#categoryRow .category-chip').forEach(o=>{
+    o.classList.toggle('selected', o.dataset.cat === modalState.category);
+  });
+  setFreqUI(modalState.freq);
+  document.querySelectorAll('#weekdayRow .weekday-btn').forEach(o=>{
+    o.classList.toggle('selected', modalState.days.includes(parseInt(o.dataset.day)));
+  });
+  document.getElementById('targetValue').textContent = modalState.target;
+
+  document.getElementById('habitModal').classList.add('open');
+}
+
+function closeHabitModal(){
+  document.getElementById('habitModal').classList.remove('open');
+  editingId = null;
+}
+
+function saveHabit(){
+  const name = document.getElementById('habitName').value.trim();
+  if(!name){
+    document.getElementById('habitName').focus();
+    return;
+  }
+
+  let frequency;
+  if(modalState.freq === 'daily') frequency = { type: 'daily' };
+  else if(modalState.freq === 'days'){
+    if(modalState.days.length === 0){ showToast('Selecciona al menos un día'); return; }
+    frequency = { type: 'days', days: [...modalState.days] };
+  } else {
+    frequency = { type: 'weekly', target: modalState.target };
+  }
+
+  const category = modalState.module !== 'habitos' ? modalState.module : modalState.category;
+
+  if(editingId){
+    const habit = state.habits.find(h=>h.id===editingId);
+    habit.name = name;
+    habit.icon = modalState.icon;
+    habit.category = category;
+    habit.frequency = frequency;
+  } else {
+    state.habits.push({
+      id: 'h' + Date.now(),
+      name, icon: modalState.icon, category, module: modalState.module,
+      frequency, history: {}, createdAt: todayStr(), lastMilestone: 0,
+    });
+  }
+  saveState();
+  closeHabitModal();
+  renderAll();
+}
+
+function deleteHabit(){
+  if(!editingId) return;
+  state.habits = state.habits.filter(h=>h.id!==editingId);
+  saveState();
+  closeHabitModal();
+  renderAll();
+}
+
+/* ====================================================
+   Salud: métricas corporales
+   ==================================================== */
+function buildMetricEmojiGrid(){
+  const grid = document.getElementById('metricEmojiGrid');
+  grid.innerHTML = METRIC_EMOJIS.map(e=>`<div class="emoji-option" data-emoji="${e}">${e}</div>`).join('');
+  grid.querySelectorAll('.emoji-option').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      metricModalIcon = el.dataset.emoji;
+      grid.querySelectorAll('.emoji-option').forEach(o=>o.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+  });
+}
+
+let editingMetricId = null;
+let metricModalIcon = '⚖️';
+
+function openMetricModal(metric){
+  editingMetricId = metric ? metric.id : null;
+  document.getElementById('metricModalTitle').textContent = metric ? 'Editar métrica' : 'Nueva métrica';
+  document.getElementById('metricName').value = metric ? metric.name : '';
+  document.getElementById('metricUnit').value = metric ? metric.unit : '';
+  metricModalIcon = metric ? metric.icon : '⚖️';
+  document.querySelectorAll('#metricEmojiGrid .emoji-option').forEach(o=>{
+    o.classList.toggle('selected', o.dataset.emoji === metricModalIcon);
+  });
+  document.getElementById('metricDeleteRow').style.display = metric ? 'flex' : 'none';
+  document.getElementById('metricModal').classList.add('open');
+}
+
+function closeMetricModal(){
+  document.getElementById('metricModal').classList.remove('open');
+  editingMetricId = null;
+}
+
+function saveMetric(){
+  const name = document.getElementById('metricName').value.trim();
+  const unit = document.getElementById('metricUnit').value.trim();
+  if(!name){ document.getElementById('metricName').focus(); return; }
+
+  if(editingMetricId){
+    const m = state.metrics.find(x=>x.id===editingMetricId);
+    m.name = name; m.unit = unit; m.icon = metricModalIcon;
+  } else {
+    state.metrics.push({ id:'met'+Date.now(), name, unit, icon: metricModalIcon, entries: {} });
+  }
+  saveState();
+  closeMetricModal();
+  renderSalud();
+}
+
+function deleteMetric(){
+  if(!editingMetricId) return;
+  state.metrics = state.metrics.filter(m=>m.id!==editingMetricId);
+  saveState();
+  closeMetricModal();
+  renderSalud();
+}
+
+function sparklineSVG(values){
+  const w = 280, h = 64, pad = 6;
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = (max - min) || 1;
+  const step = values.length > 1 ? (w - pad*2) / (values.length-1) : 0;
+  const pts = values.map((v,i)=>{
+    const x = pad + i*step;
+    const y = h - pad - ((v - min) / range) * (h - pad*2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const last = pts[pts.length-1].split(',');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="#38BDF8"/>
+  </svg>`;
+}
+
+function metricCardHTML(metric){
+  const entries = Object.entries(metric.entries).sort((a,b)=> a[0] < b[0] ? -1 : 1);
+  const last = entries.length ? entries[entries.length-1] : null;
+  const chart = entries.length >= 2 ? `<div class="metric-chart">${sparklineSVG(entries.map(e=>e[1]))}</div>` : '';
+  const lastText = last ? `${last[1]} ${metric.unit} · ${formatShortDate(last[0])}` : 'Sin registros aún';
+
+  return `
+    <div class="metric-card" data-metric="${metric.id}">
+      <div class="metric-head">
+        <div class="metric-icon">${metric.icon}</div>
+        <div class="metric-info">
+          <div class="metric-name">${escapeHTML(metric.name)}</div>
+          <div class="metric-last">${lastText}</div>
+        </div>
+        <button class="icon-btn" data-edit-metric="${metric.id}">⋮</button>
+      </div>
+      ${chart}
+      <div class="metric-entry">
+        <input type="number" step="0.1" class="text-input metric-input" placeholder="Valor de hoy${metric.unit ? ' ('+metric.unit+')' : ''}" data-metric-input="${metric.id}">
+        <button class="btn btn-primary" data-save-metric="${metric.id}">Guardar</button>
+      </div>
+    </div>`;
+}
+
+function renderSalud(){
+  const list = document.getElementById('metricsList');
+  if(state.metrics.length === 0){
+    list.innerHTML = `
+      <div class="empty-state">
+        <span class="icon">🩺</span>
+        <h3>Aún no registras métricas</h3>
+        <p>Pulsa "+" para empezar a registrar peso, % de grasa corporal o cualquier dato que quieras seguir.</p>
+      </div>`;
+    return;
+  }
+  list.innerHTML = state.metrics.map(metricCardHTML).join('');
+}
+
+function saveMetricEntry(metricId, rawValue){
+  const metric = state.metrics.find(m=>m.id===metricId);
+  if(!metric) return;
+  const value = parseFloat(rawValue);
+  if(isNaN(value)){ showToast('Introduce un número válido'); return; }
+  metric.entries[todayStr()] = value;
+  saveState();
+  renderSalud();
+  showToast(`✅ ${metric.name} actualizado`);
+}
+
+/* ====================================================
+   Ajustes: export / import
+   ==================================================== */
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `brujula-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importData(file){
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!parsed || !Array.isArray(parsed.habits)) throw new Error('Formato inválido');
+      parsed.habits.forEach(h=>{ if(!h.module) h.module='habitos'; if(h.lastMilestone===undefined) h.lastMilestone=0; });
+      if(!Array.isArray(parsed.metrics)) parsed.metrics = defaultMetrics();
+      state = parsed;
+      saveState();
+      renderAll();
+      showToast('✅ Datos importados correctamente');
+    }catch(err){
+      showToast('⚠️ El archivo no es válido');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ====================================================
+   Render global
+   ==================================================== */
+function renderAll(){
+  renderTopbar();
+  const activeView = document.querySelector('.view.active').id;
+  renderViewById(activeView);
+}
+
+/* ====================================================
+   Listeners
+   ==================================================== */
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildEmojiGrid();
+  buildCategoryRow();
+  buildMetricEmojiGrid();
+  renderTopbar();
+  renderHoy();
+
+  // secuencia de onboarding: el murciélago "atraviesa" la pantalla y revela la app
+  const splash = document.getElementById('splash');
+  const app = document.querySelector('.app');
+  setTimeout(()=>{
+    splash.classList.add('show');
+    setTimeout(()=>{
+      splash.classList.add('zoom');
+      app.classList.add('revealed');
+      // esperamos a que termine el zoom/burst/revelado (1.4s) antes de retirar el fondo
+      setTimeout(()=>{
+        splash.classList.add('fade-out');
+        setTimeout(()=> splash.remove(), 650);
+      }, 1450);
+    }, 1700);
+  }, 80);
+
+  // navegación inferior
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click', ()=> switchView(item.dataset.view));
+  });
+
+  // delegación de eventos general
+  document.addEventListener('click', (e)=>{
+    // check de hábito
+    const checkEl = e.target.closest('[data-check]');
+    if(checkEl){
+      e.stopPropagation();
+      checkEl.classList.remove('pop');
+      requestAnimationFrame(()=> checkEl.classList.add('pop'));
+      toggleHabit(checkEl.dataset.check);
+      return;
+    }
+    // editar hábito (tarjeta)
+    const cardEl = e.target.closest('.habit-card');
+    if(cardEl){
+      const habit = state.habits.find(h=>h.id===cardEl.dataset.id);
+      if(habit) openHabitModal(habit);
+      return;
+    }
+    // guardar entrada de métrica
+    const saveMetricBtn = e.target.closest('[data-save-metric]');
+    if(saveMetricBtn){
+      const id = saveMetricBtn.dataset.saveMetric;
+      const input = document.querySelector(`[data-metric-input="${id}"]`);
+      saveMetricEntry(id, input.value);
+      return;
+    }
+    // editar métrica
+    const editMetricBtn = e.target.closest('[data-edit-metric]');
+    if(editMetricBtn){
+      const metric = state.metrics.find(m=>m.id===editMetricBtn.dataset.editMetric);
+      if(metric) openMetricModal(metric);
+      return;
+    }
+  });
+
+  // botones "+" de cada módulo
+  document.querySelectorAll('.add-btn[data-add-module]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openHabitModal(null, btn.dataset.addModule));
+  });
+  document.getElementById('addMetricBtn').addEventListener('click', ()=> openMetricModal(null));
+
+  // modal hábito/elemento
+  document.getElementById('cancelBtn').addEventListener('click', closeHabitModal);
+  document.getElementById('saveBtn').addEventListener('click', saveHabit);
+  document.getElementById('deleteBtn').addEventListener('click', deleteHabit);
+  document.getElementById('habitModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'habitModal') closeHabitModal();
+  });
+
+  // frecuencia
+  document.querySelectorAll('#freqOptions .freq-option').forEach(el=>{
+    el.addEventListener('click', ()=> setFreqUI(el.dataset.freq));
+  });
+  document.querySelectorAll('#weekdayRow .weekday-btn').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const day = parseInt(el.dataset.day);
+      const idx = modalState.days.indexOf(day);
+      if(idx>=0){ modalState.days.splice(idx,1); el.classList.remove('selected'); }
+      else { modalState.days.push(day); el.classList.add('selected'); }
+    });
+  });
+  document.getElementById('targetMinus').addEventListener('click', ()=>{
+    modalState.target = Math.max(1, modalState.target-1);
+    document.getElementById('targetValue').textContent = modalState.target;
+  });
+  document.getElementById('targetPlus').addEventListener('click', ()=>{
+    modalState.target = Math.min(7, modalState.target+1);
+    document.getElementById('targetValue').textContent = modalState.target;
+  });
+
+  // modal métrica
+  document.getElementById('metricCancelBtn').addEventListener('click', closeMetricModal);
+  document.getElementById('metricSaveBtn').addEventListener('click', saveMetric);
+  document.getElementById('metricDeleteBtn').addEventListener('click', deleteMetric);
+  document.getElementById('metricModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'metricModal') closeMetricModal();
+  });
+
+  // ajustes
+  document.getElementById('settingsBtn').addEventListener('click', ()=>{
+    document.getElementById('settingsModal').classList.add('open');
+  });
+  document.getElementById('closeSettingsBtn').addEventListener('click', ()=>{
+    document.getElementById('settingsModal').classList.remove('open');
+  });
+  document.getElementById('settingsModal').addEventListener('click', (e)=>{
+    if(e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.remove('open');
+  });
+  document.getElementById('exportBtn').addEventListener('click', exportData);
+  document.getElementById('importBtn').addEventListener('click', ()=>{
+    document.getElementById('importFile').click();
+  });
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    if(e.target.files[0]) importData(e.target.files[0]);
+  });
+
+  // refrescar al volver a la app (cambio de día, etc.)
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible') renderAll();
+  });
+});
+</script>
+</body>
+</html>
